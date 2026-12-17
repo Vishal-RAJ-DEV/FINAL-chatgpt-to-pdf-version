@@ -60,6 +60,28 @@ async function boot(): Promise<void> {
   root.replaceChildren(renderConversation(document, job.conversation, job.preferences));
   await removePrintJob(jobId);
 
+  // Explicit, offline handoff. Keep the document and settings together,
+  // without including the session storage key or any extension internals.
+  const save = document.createElement("button");
+  save.type = "button";
+  save.textContent = "Save for website";
+  save.title = "Download a private JSON copy of this conversation and its print settings";
+  save.addEventListener("click", () => {
+    const data = { schemaVersion: 1, conversation: job.conversation, preferences: job.preferences };
+    const file = new Blob([JSON.stringify(data)], { type: "application/json" });
+    if (file.size > 35_000_000) {
+      status.textContent = "This conversation exceeds the website’s 35 MB limit. Print it here instead.";
+      return;
+    }
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = "conversation.chatpdf.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30_000);
+    status.textContent = "Private conversation saved locally. Choose this file in the website’s Import section.";
+  });
+  printButton.before(save);
+
   const doPrint = async () => {
     status.textContent = "Preparing print preview…";
     await waitForPrintAssets(document);

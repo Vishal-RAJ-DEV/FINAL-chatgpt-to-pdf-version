@@ -61,7 +61,11 @@ export function getRoleNodes(document: Document): Element[] {
   // Do not use "primary OR fallback". ChatGPT can ship mixed renderer states
   // where the assistant still has data-message-author-role while the user is
   // represented only by data-user-message-bubble. Merge all semantic signals.
-  const candidates = [
+  // Recognize the enclosing list first. Some public pages mark only user
+  // bubbles, so checking the legacy markers first loses every reply.
+  const publicTurns = Array.from(document.querySelectorAll(CHATGPT_SELECTORS.publicTurn))
+    .filter(node => getMessageRole(node));
+  const candidates = publicTurns.length ? publicTurns : [
     ...Array.from(document.querySelectorAll(CHATGPT_SELECTORS.roleNodes)),
     ...Array.from(document.querySelectorAll(CHATGPT_SELECTORS.fallbackRoleNodes))
   ];
@@ -113,7 +117,8 @@ export function extractChatGPTConversation(document: Document, location: Locatio
 
   const shellCount = document.querySelectorAll(CHATGPT_SELECTORS.turnShells).length;
   const scrollElement = findConversationScrollElement(document);
-  const possiblyPartial = (shellCount > messages.length && shellCount > 0) || scrollElement.scrollTop > 2;
+  const possiblyPartial = nodes.some(node => node.matches(CHATGPT_SELECTORS.publicTurn))
+    || (shellCount > messages.length && shellCount > 0) || scrollElement.scrollTop > 2;
   const completeness: ExtractionCompleteness = possiblyPartial
     ? { state: "possibly-partial", reason: "virtualized-history", collectedMessages: messages.length }
     : { state: "complete", collectedMessages: messages.length };

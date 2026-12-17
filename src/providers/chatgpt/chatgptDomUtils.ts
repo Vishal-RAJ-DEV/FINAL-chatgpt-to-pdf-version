@@ -37,13 +37,22 @@ export function normalizeRole(value: string | null): "user" | "assistant" | null
  * Resolve a role from every semantic contract ChatGPT currently uses.
  * Do not infer roles from text/classes: those are localization/A-B-test fragile.
  */
+function publicSpeaker(element: Element) {
+  const heading = element.firstElementChild;
+  if (!element.matches(CHATGPT_SELECTORS.publicTurn) || heading?.tagName !== "H4") return null;
+  const text = (heading.getAttribute("aria-label") || heading.textContent || "").trim();
+  if (/^You said\s*:?$/i.test(text)) return "user";
+  if (/^ChatGPT said\s*:?$/i.test(text)) return "assistant";
+  return null;
+}
+
 export function getMessageRole(element: Element): "user" | "assistant" | null {
   for (const attribute of ["data-message-author-role", "data-conversation-role", "data-role", "data-message-author", "data-turn"]) {
     const role = normalizeRole(element.getAttribute(attribute));
     if (role) return role;
   }
   if (element.hasAttribute("data-user-message-bubble")) return "user";
-  return null;
+  return publicSpeaker(element);
 }
 
 export interface MessageIdentity {
@@ -102,6 +111,12 @@ export function getStableMessageId(node: Element, role: "user" | "assistant", fa
 }
 
 export function findMessageContent(roleNode: Element, role: "user" | "assistant"): Element {
+  if (publicSpeaker(roleNode) === role) {
+    // Exclude the accessibility label without modifying the original page.
+    const body = roleNode.cloneNode(true) as Element;
+    body.firstElementChild?.remove();
+    return body;
+  }
   if (role === "user") {
     if (roleNode.hasAttribute("data-user-message-bubble")) return roleNode.querySelector('.whitespace-pre-wrap, [data-message-content]') ?? roleNode;
     return roleNode.querySelector(CHATGPT_SELECTORS.userContent) ?? roleNode;

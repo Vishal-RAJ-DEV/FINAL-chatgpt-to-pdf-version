@@ -99,6 +99,7 @@ const TOP_TOLERANCE_PX = 2;
 const BOTTOM_TOLERANCE_PX = 3;
 const TURN_MUTATION_SELECTOR = [
   CHATGPT_SELECTORS.roleNodes,
+  CHATGPT_SELECTORS.publicTurn,
   CHATGPT_SELECTORS.fallbackRoleNodes,
   CHATGPT_SELECTORS.turnShells,
   "[data-message-id]",

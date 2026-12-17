@@ -19,6 +19,7 @@ export const CHATGPT_SELECTORS = {
     '[data-message-author="assistant"]',
     '[data-user-message-bubble]'
   ].join(','),
+  publicTurn: 'ol[aria-label="Conversation"] > li',
   fallbackRoleNodes: '[data-turn="user"], [data-turn="assistant"]',
   turnShells: [
     '[data-testid^="conversation-turn"]',
